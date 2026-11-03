@@ -154,15 +154,15 @@ def load_geometry(data_version):
     if seg.crs is not None and seg.crs.to_epsg() != 4326:
         seg = seg.to_crs(4326)
     seg = seg[seg.geometry.notna() & ~seg.geometry.is_empty]
-    geom = seg.geometry.simplify(0.00002)
+    geom = seg.geometry.simplify(0.00004)
     lons, lats = [], []
     for g in geom:
         parts = list(g.geoms) if g.geom_type.startswith("Multi") else [g]
         xs, ys = [], []
         for part in parts:
             cx, cy = part.xy
-            xs += list(cx) + [None]
-            ys += list(cy) + [None]
+            xs += [round(x, 5) for x in cx] + [None]      # 5 decimals ≈ 1 m: plenty for a city map
+            ys += [round(y, 5) for y in cy] + [None]
         lons.append(xs)
         lats.append(ys)
     return pd.DataFrame({"seg_id": seg["seg_id"].values, "lon": lons, "lat": lats}).set_index("seg_id")
@@ -176,7 +176,7 @@ def map_traces(rows, geo, name, color, width, hover=True, opacity=1.0):
         xs, ys = geo.at[sid, "lon"], geo.at[sid, "lat"]
         lon += xs
         lat += ys
-        text += [label] * len(xs)
+        text += [None if x is None else label for x in xs]       # no label on the gaps between streets
     return go.Scattermap(lon=lon, lat=lat, mode="lines", name=f"{name} ({rows['miles'].sum():,.1f} mi)",
                          line=dict(color=color, width=width), opacity=opacity,
                          text=text if hover else None, hoverinfo="text" if hover else "skip",
@@ -901,9 +901,14 @@ with tab_map:
     geo = load_geometry(data_version)
     mv = view.copy()
     yr = mv["plan_year"].map(lambda y: "deferred" if pd.isna(y) else f"year {int(y)}")
+    short_action = mv["action"].map({REPLACE: "Replace", SEAL: "Seal joints", ELECTRIFY: "Electrify"}).fillna(mv["action"])
+    short_pos = mv["network_position"].map({"Through street": "Through street",
+                                            "Dead-end branch that could come off gas": "Dead end, could come off gas",
+                                            "Dead end that may connect (easement or path)": "Dead end, may connect",
+                                            "Dead end at the city line": "Dead end at city line"})
     mv["hover"] = (mv["street"].fillna("") + ", " + mv["NBHD_L"].fillna("").str.title() + "<br>"
-                   + mv["action"] + " · " + yr + "<br>" + mv["network_position"]
-                   + "<br>" + mv["res_units"].fillna(0).round(0).astype(int).astype(str) + " homes")
+                   + short_action + " · " + yr + " · "
+                   + mv["res_units"].fillna(0).round(0).astype(int).astype(str) + " homes<br>" + short_pos.fillna(""))
     traces = []
     context = df[~df["likely_leak_prone"]]
     if pick != "All neighborhoods":

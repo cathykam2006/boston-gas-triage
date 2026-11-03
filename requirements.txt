@@ -1,8 +1,8 @@
-streamlit>=1.50
+streamlit==1.65.0
+plotly==5.24.1
 pandas
 numpy
 geopandas
 shapely
 pyogrio
 altair
-plotly>=5.24

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <title>Boston Gas Pipe Triage | Cathy Kam</title>
+  <meta name="description" content="Repair, replace, or retire: a triage plan for Boston's leak-prone gas pipes. Built by Cathy Kam." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.css" />
+</head>
+<body>
+  <div id="root"></div>
+  <noscript>This app runs Python in your browser, so it needs JavaScript turned on.</noscript>
+  <script type="module">
+    import { mount } from "https://cdn.jsdelivr.net/npm/@stlite/browser@1.12.3/build/stlite.js";
+
+    // app_static.py and the files in data_processed/ are built by build_static.py
+    // from the main branch and live on this branch next to this page.
+    const DATA_FILES = [
+      "segments_attrs.csv.gz",
+      "segments_attrs_dtypes.json",
+      "segment_lines.json.gz",
+      "plan_summary.json",
+      "gsep_annual.csv",
+    ];
+    const files = { "app_static.py": { url: "./app_static.py" } };
+    for (const name of DATA_FILES) {
+      files[`data_processed/${name}`] = { url: `./data_processed/${name}` };
+    }
+
+    mount(
+      {
+        entrypoint: "app_static.py",
+        requirements: ["pandas", "numpy", "plotly==5.24.1"],
+        files,
+        // Same theme as .streamlit/config.toml on main
+        streamlitConfig: {
+          "theme.base": "light",
+          "theme.primaryColor": "#1F6F8B",
+          "theme.backgroundColor": "#FFFFFF",
+          "theme.secondaryBackgroundColor": "#F2F5F7",
+          "theme.textColor": "#1B2631",
+          "theme.font": "sans serif",
+          "client.toolbarMode": "viewer",
+        },
+      },
+      document.getElementById("root"),
+    );
+  </script>
+</body>
+</html>

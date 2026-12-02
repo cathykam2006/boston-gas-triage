@@ -16,8 +16,88 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-st.set_page_config(page_title="Boston gas pipe triage", page_icon="🔥", layout="wide")
+st.set_page_config(page_title="Boston gas pipe triage", page_icon=":material/local_fire_department:", layout="wide")
 NO_ARROW = {"delta_arrow": "off"} if "delta_arrow" in inspect.signature(st.metric).parameters else {}
+
+INK, MUTE, LINE, SURFACE, ACCENT = "#14232E", "#56646F", "#DCE3E8", "#F5F7F9", "#1F6F8B"
+st.markdown(f"""<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+.stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp button, .stApp td, .stApp th,
+.stApp h1, .stApp h2, .stApp h3, .stApp h4, .stApp summary, .stApp [data-baseweb="select"] div {{
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; }}
+[data-testid="stMainBlockContainer"] {{ max-width: 1240px; padding-top: 1.75rem; }}
+[data-testid="stDeployButton"], [data-testid="stAppDeployButton"] {{ display: none; }}
+.stApp h2, .stApp h3 {{ letter-spacing: -.015em; color: {INK}; }}
+.stApp h3 {{ font-weight: 700; margin-top: .6rem; }}
+
+/* header band */
+.hero {{ position: relative; overflow: hidden; border-radius: 20px; padding: 32px 36px 28px; color: #fff; margin-bottom: 6px;
+        background: radial-gradient(560px 300px at 95% 0%, #2B7A94 0%, transparent 62%),
+                    radial-gradient(420px 240px at 70% 130%, #C2601E40 0%, transparent 70%),
+                    linear-gradient(135deg, #0D1F2B 0%, #123445 100%); }}
+.hero-grid {{ position: absolute; inset: 0; opacity: .5; pointer-events: none;
+             background-image: linear-gradient(#ffffff0A 1px, transparent 1px), linear-gradient(90deg, #ffffff0A 1px, transparent 1px);
+             background-size: 36px 36px; mask-image: linear-gradient(90deg, transparent 30%, #000 100%); }}
+.hero .tag {{ position: relative; display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+             color: #9ED3E3; background: #9ED3E314; border: 1px solid #9ED3E33D; border-radius: 999px; padding: 5px 12px; }}
+.stApp .hero h1 {{ position: relative; color: #fff !important; font-size: clamp(30px, 4.4vw, 48px) !important; font-weight: 800 !important;
+                  letter-spacing: -.025em; line-height: 1.05; margin: 14px 0 10px; padding: 0; }}
+.stApp .hero h1 [data-heading-text] {{ color: #fff !important; }}
+.hero [data-testid="stHeaderActionElements"] {{ display: none; }}
+.stApp .hero p.sub {{ position: relative; color: #C7D4DC; font-size: 17px !important; line-height: 1.55; max-width: 64ch; margin: 0; }}
+.opts {{ position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }}
+.opt {{ display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #E9F1F5;
+       background: #ffffff10; border: 1px solid #ffffff22; border-radius: 999px; padding: 5px 12px 5px 10px; }}
+.opt i {{ width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px #ffffff30; }}
+.stApp .hero p.by {{ position: relative; color: #8FA4B0; font-size: 14px !important; margin: 14px 0 0; }}
+.hero p.by b {{ color: #E6EEF2; font-weight: 600; }}
+.hstats {{ position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }}
+.hstat {{ background: #ffffff0D; border: 1px solid #ffffff1F; border-radius: 14px; padding: 14px 16px; }}
+.hstat b {{ display: block; font-size: 28px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: #fff; }}
+.hstat span {{ display: block; font-size: 13px; line-height: 1.35; color: #A9BBC6; margin-top: 2px; }}
+@media (max-width: 900px) {{ .hstats {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
+@media (max-width: 640px) {{ .hero {{ padding: 24px 18px 20px; }} .hstat b {{ font-size: 22px; }}
+                            .stApp .hero p.sub {{ font-size: 15.5px !important; }} }}
+
+.disclaimer {{ display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #3B4954;
+              background: #FFF8EC; border: 1px solid #F3DDB5; border-radius: 12px; padding: 11px 14px; margin: 4px 0 6px; }}
+.disclaimer svg {{ flex: none; margin-top: 2px; color: #B26B00; }}
+
+/* expanders */
+[data-testid="stMain"] [data-testid="stExpander"] details {{ border-radius: 12px; border-color: {LINE}; background: #fff; }}
+[data-testid="stMain"] [data-testid="stExpander"] summary {{ min-height: 46px; }}
+[data-testid="stMain"] [data-testid="stExpander"] summary p {{ font-weight: 600; }}
+
+/* tabs: a clear section bar */
+[data-testid="stTabs"] [role="tablist"] {{ gap: 4px; border-bottom: 1px solid {LINE}; margin-top: 10px; }}
+[data-testid="stTabs"] [role="tab"] {{ min-height: 52px; padding: 0 16px; }}
+[data-testid="stTabs"] [role="tab"] p {{ font-size: 16px; font-weight: 600; color: {MUTE}; }}
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ color: {INK}; }}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{ height: 3px; border-radius: 3px 3px 0 0; }}
+
+/* headline figures as cards */
+[data-testid="stMain"] [data-testid="stMetric"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px;
+    padding: 14px 16px 12px; height: 100%; box-shadow: 0 1px 2px #0F2A3A0A; }}
+[data-testid="stMain"] [data-testid="stMetricLabel"] p {{ font-weight: 600; color: {MUTE}; font-size: 13.5px; }}
+[data-testid="stMain"] [data-testid="stMetricValue"] {{ font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: {INK}; }}
+[data-testid="stElementContainer"]:has(> [data-testid="stMetric"]) {{ height: 100%; }}
+[data-testid="stMain"] [data-testid="stMetricLabel"], [data-testid="stMain"] [data-testid="stMetricLabel"] div,
+[data-testid="stMain"] [data-testid="stMetricLabel"] p {{ white-space: normal; overflow: visible; text-overflow: clip; }}
+.mobile-hint {{ display: none; }}
+@media (max-width: 640px) {{ .mobile-hint {{ display: flex; gap: 8px; align-items: center; font-size: 14px; color: #3B4954;
+  background: #EEF5F8; border: 1px solid #CFE2EA; border-radius: 12px; padding: 10px 14px; margin: 4px 0; }} }}
+
+/* tables and charts sit on white cards */
+[data-testid="stMain"] [data-testid="stDataFrame"], [data-testid="stMain"] [data-testid="stTable"] {{ border-radius: 12px; overflow: hidden; }}
+
+/* sidebar: light control panel */
+section[data-testid="stSidebar"] > div:first-child {{ background: {SURFACE}; }}
+section[data-testid="stSidebar"] {{ border-right: 1px solid {LINE}; }}
+section[data-testid="stSidebar"] h2 {{ font-size: 20px; font-weight: 800; letter-spacing: -.01em; color: {INK}; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] details {{ background: #fff; border-color: {LINE}; border-radius: 10px; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary {{ min-height: 44px; }}
+section[data-testid="stSidebar"] [data-testid="stExpander"] summary p {{ font-weight: 600; }}
+</style>""", unsafe_allow_html=True)
 
 CREATOR = "Cathy Kam"   # app creator, shown in the header, sidebar, and Methods tab
 DATA = "data_processed"
@@ -415,16 +495,17 @@ def tipping_point_visual(breakeven, typical_dense=19, max_homes=20):
     shown = min(breakeven, max_homes)
     cells = []
     for i in range(1, max_homes + 1):
-        bg = "#FBE9DA" if i <= shown else "#E3EEF6"
-        cells.append(f"<span style='font-size:22px;line-height:1;padding:5px 2px;background:{bg};"
-                     f"border-radius:6px'>&#127968;</span>")
+        bg, ink = ("#FBE9DA", "#C2601E") if i <= shown else ("#E3EEF6", "#2C6E9E")
+        cells.append(f"<span style='display:inline-grid;place-items:center;width:30px;height:32px;background:{bg};"
+                     f"border-radius:7px'><svg width='18' height='18' viewBox='0 0 24 24' aria-hidden='true'>"
+                     f"<path d='M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z' fill='{ink}'/></svg></span>")
         if i == int(shown):
             cells.append("<span style='display:inline-flex;flex-direction:column;align-items:center;margin:0 4px'>"
                          f"<span style='font-size:13px;font-weight:700;color:#17263A'>{breakeven:.1f}</span>"
                          "<span style='width:3px;height:34px;background:#17263A;border-radius:2px'></span></span>")
     beyond = f" (the tipping point is beyond {max_homes} homes)" if breakeven > max_homes else ""
     return f"""
-<div style="border:1px solid #D3DCD8;border-radius:12px;padding:18px 22px;background:#FAFBFA;margin:6px 0 18px">
+<div role="figure" aria-label="Tipping point: about {breakeven:.1f} homes per 100 meters of street" style="border:1px solid #DCE3E8;border-radius:16px;padding:20px 24px;background:#FFFFFF;margin:10px 0 22px;box-shadow:0 1px 2px #0F2A3A0A">
   <div style="font-weight:700;font-size:20px;color:#17263A">The key idea: the tipping point</div>
   <div style="color:#3A4757;margin:4px 0 14px">Picture 100 meters of street, about one city block.
     Each house is one home on it.</div>
@@ -476,9 +557,7 @@ flagged_total = df.loc[df["likely_leak_prone"], "miles"].sum()
 default_crew = max(5, round(BOSTON_GAS_PLANNED_MILES_2025 * flagged_total / BOSTON_GAS_LEAK_PRONE_MILES))
 default_budget = int(max(10, round(default_crew * default_cpm / 1e6 / 5) * 5))
 
-st.title("Repair, replace, or retire?")
-st.markdown("Which of Boston's old gas streets should get new pipe, which could be sealed, and where could the pipe "
-            "be retired instead? A street-by-street look built from public data.")
+hero_slot = st.empty()   # filled in once the model has run, so its figures follow the sidebar settings
 with st.expander("**What this project aims to find out**"):
     st.markdown(
         "Massachusetts customers pay for replacing leak-prone gas pipe through their gas bills, and the cost has "
@@ -493,10 +572,8 @@ with st.expander("**What this project aims to find out**"):
         "plan, an estimate of its total cost compared with replacing everything, and a map of where the cost "
         "comparison is clear-cut and where it's a close call."
     )
-st.caption(f"Created by **{CREATOR}**")
-
 with st.sidebar:
-    with st.expander("📖 What the terms mean", expanded=False):
+    with st.expander("What the terms mean", icon=":material/menu_book:", expanded=False):
         st.markdown("""
 **Leak-prone pipe.** Old gas mains made of cast iron or bare steel, which are more likely to leak.
 
@@ -553,6 +630,7 @@ through gas bills.
 """)
 
     st.header("Assumptions")
+    st.caption("Change any setting and every number on the page updates.")
     basis = st.radio("Compare costs by", ["Capital cost", LIFETIME],
                      help="Lifetime cost adds the utility's return and financing on pipe, and heat "
                           "pump replacements, over the analysis horizon (60 years unless changed under Advanced).")
@@ -726,13 +804,37 @@ basis_short = "lifetime" if basis == LIFETIME else "capital"
 action_label = f"Lower-cost option ({basis_short} cost)"
 saved = 1 - stats["plan_cost"] / stats["all_replace"] if stats["all_replace"] else 0
 
+chips = "".join(f"<span class='opt'><i style='background:{ACTION_COLORS[a]}'></i>{n}</span>" for a, n in
+                ((REPLACE, "Replace the pipe"), (SEAL, "Seal its joints"), (ELECTRIFY, "Electrify the homes")))
+hero_stats = [
+    (f"{stats['flagged_miles']:,.0f} mi", "Likely leak-prone streets"),
+    (money(stats["plan_cost"]), f"Plan cost ({basis_short} cost, present value)"),
+    (f"{saved:.1%}", "Less than replacing every flagged street"),
+    (f"{stats['years']}", "Years to address every flagged street"),
+]
+hero_slot.markdown(
+    "<div class='hero'><div class='hero-grid'></div>"
+    "<span class='tag'>Boston · Leak-prone gas pipe · Public data</span>"
+    "<h1>Repair, replace, or retire?</h1>"
+    "<p class='sub'>Which of Boston's old gas streets should get new pipe, which could be sealed, and where could the "
+    "pipe be retired instead? A street-by-street look built from public data.</p>"
+    f"<div class='opts'>{chips}</div>"
+    f"<p class='by'>Created by <b>{CREATOR}</b></p>"
+    "<div class='hstats'>" + "".join(f"<div class='hstat'><b>{v}</b><span>{k}</span></div>" for v, k in hero_stats)
+    + "</div></div>"
+    "<div class='mobile-hint'><b>&raquo;</b><span>Tap &raquo; at the top left to change the assumptions; every number updates.</span></div>",
+    unsafe_allow_html=True)
+
 if not has_network:
     st.warning("Network data not found, so only pipe options are compared. Run network_units.py from your home "
                "folder, copy data_processed/segments_scored.geojson into the project, and redeploy to compare "
                "electrification on whole dead-end branches.")
 
-st.info("**Disclaimer:** this is a simplified, independent analysis built on public data, not an official DPU "
-        "or utility analysis. Results show where the balance lies under the stated assumptions, not a final answer.")
+st.markdown("<div class='disclaimer' role='note'><svg width='16' height='16' viewBox='0 0 24 24' fill='none' "
+            "stroke='currentColor' stroke-width='2' stroke-linecap='round' aria-hidden='true'><circle cx='12' cy='12' r='10'/>"
+            "<path d='M12 16v-4M12 8h.01'/></svg><span><b>Disclaimer:</b> this is a simplified, independent analysis built "
+            "on public data, not an official DPU or utility analysis. Results show where the balance lies under the stated "
+            "assumptions, not a final answer.</span></div>", unsafe_allow_html=True)
 with st.expander("How the comparison works, and what it still leaves out"):
     st.markdown(f"""
 Every flagged street needs the same outcome: **the leak-prone pipe stops being a risk, and the homes still get heat.**

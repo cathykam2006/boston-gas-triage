@@ -19,7 +19,8 @@ import streamlit as st
 st.set_page_config(page_title="Boston gas pipe triage", page_icon=":material/local_fire_department:", layout="wide")
 NO_ARROW = {"delta_arrow": "off"} if "delta_arrow" in inspect.signature(st.metric).parameters else {}
 
-INK, MUTE, LINE, SURFACE, ACCENT = "#14232E", "#56646F", "#DCE3E8", "#F5F7F9", "#1F6F8B"
+INK, MUTE, LINE, SURFACE, ACCENT = "#1F1E1B", "#5E5A52", "#E4DFD4", "#F6F3EC", "#946200"
+GAS_YELLOW, GRAPHITE, GRAPHITE2 = "#F5C542", "#1B1A18", "#2E2B26"
 st.markdown(f"""<style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 .stApp, .stApp p, .stApp li, .stApp label, .stApp input, .stApp button, .stApp td, .stApp th,
@@ -32,36 +33,39 @@ st.markdown(f"""<style>
 
 /* header band */
 .hero {{ position: relative; overflow: hidden; border-radius: 20px; padding: 32px 36px 28px; color: #fff; margin-bottom: 6px;
-        background: radial-gradient(560px 300px at 95% 0%, #2B7A94 0%, transparent 62%),
-                    radial-gradient(420px 240px at 70% 130%, #C2601E40 0%, transparent 70%),
-                    linear-gradient(135deg, #0D1F2B 0%, #123445 100%); }}
+        background: radial-gradient(520px 280px at 96% -10%, #F5C54226 0%, transparent 62%),
+                    linear-gradient(135deg, {GRAPHITE} 0%, {GRAPHITE2} 100%); }}
+/* a marked gas line along the bottom edge (utilities mark gas lines in yellow) */
+.hero::after {{ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 5px;
+               background: repeating-linear-gradient(90deg, {GAS_YELLOW} 0 26px, transparent 26px 40px); opacity: .9; }}
 .hero-grid {{ position: absolute; inset: 0; opacity: .5; pointer-events: none;
-             background-image: linear-gradient(#ffffff0A 1px, transparent 1px), linear-gradient(90deg, #ffffff0A 1px, transparent 1px);
+             background-image: linear-gradient(#F5C54212 1px, transparent 1px), linear-gradient(90deg, #F5C54212 1px, transparent 1px);
              background-size: 36px 36px; mask-image: linear-gradient(90deg, transparent 30%, #000 100%); }}
 .hero .tag {{ position: relative; display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
-             color: #9ED3E3; background: #9ED3E314; border: 1px solid #9ED3E33D; border-radius: 999px; padding: 5px 12px; }}
+             color: {GAS_YELLOW}; background: #F5C54214; border: 1px solid #F5C54240; border-radius: 999px; padding: 5px 12px; }}
 .stApp .hero h1 {{ position: relative; color: #fff !important; font-size: clamp(30px, 4.4vw, 48px) !important; font-weight: 800 !important;
                   letter-spacing: -.025em; line-height: 1.05; margin: 14px 0 10px; padding: 0; }}
 .stApp .hero h1 [data-heading-text] {{ color: #fff !important; }}
 .hero [data-testid="stHeaderActionElements"] {{ display: none; }}
-.stApp .hero p.sub {{ position: relative; color: #C7D4DC; font-size: 17px !important; line-height: 1.55; max-width: 64ch; margin: 0; }}
+.stApp .hero p.sub {{ position: relative; color: #CFC8BA; font-size: 17px !important; line-height: 1.55; max-width: 64ch; margin: 0; }}
 .opts {{ position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }}
-.opt {{ display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #E9F1F5;
+.opt {{ display: inline-flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: #F1ECE2;
        background: #ffffff10; border: 1px solid #ffffff22; border-radius: 999px; padding: 5px 12px 5px 10px; }}
 .opt i {{ width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 0 0 2px #ffffff30; }}
-.stApp .hero p.by {{ position: relative; color: #8FA4B0; font-size: 14px !important; margin: 14px 0 0; }}
-.hero p.by b {{ color: #E6EEF2; font-weight: 600; }}
+.stApp .hero p.by {{ position: relative; color: #9C968A; font-size: 14px !important; margin: 14px 0 0; }}
+.hero p.by b {{ color: #F1ECE2; font-weight: 600; }}
 .hstats {{ position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }}
-.hstat {{ background: #ffffff0D; border: 1px solid #ffffff1F; border-radius: 14px; padding: 14px 16px; }}
-.hstat b {{ display: block; font-size: 28px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: #fff; }}
-.hstat span {{ display: block; font-size: 13px; line-height: 1.35; color: #A9BBC6; margin-top: 2px; }}
+.hstat {{ background: #ffffff0A; border: 1px solid #ffffff1C; border-top: 2px solid #F5C54299; border-radius: 14px; padding: 14px 16px; }}
+.hstat b {{ display: block; font-size: 28px; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: #FFF8E6; }}
+.hstat span {{ display: block; font-size: 13px; line-height: 1.35; color: #B5AEA1; margin-top: 2px; }}
 @media (max-width: 900px) {{ .hstats {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }} }}
 @media (max-width: 640px) {{ .hero {{ padding: 24px 18px 20px; }} .hstat b {{ font-size: 22px; }}
                             .stApp .hero p.sub {{ font-size: 15.5px !important; }} }}
 
+.stApp {{ background: #FCFBF8; }}
 .disclaimer {{ display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.5; color: #3B4954;
-              background: #FFF8EC; border: 1px solid #F3DDB5; border-radius: 12px; padding: 11px 14px; margin: 4px 0 6px; }}
-.disclaimer svg {{ flex: none; margin-top: 2px; color: #B26B00; }}
+              background: {SURFACE}; border: 1px solid {LINE}; border-left: 4px solid {GAS_YELLOW}; border-radius: 12px; padding: 11px 14px; margin: 4px 0 6px; }}
+.disclaimer svg {{ flex: none; margin-top: 2px; color: {ACCENT}; }}
 
 /* expanders */
 [data-testid="stMain"] [data-testid="stExpander"] details {{ border-radius: 12px; border-color: {LINE}; background: #fff; }}
@@ -73,19 +77,19 @@ st.markdown(f"""<style>
 [data-testid="stTabs"] [role="tab"] {{ min-height: 52px; padding: 0 16px; }}
 [data-testid="stTabs"] [role="tab"] p {{ font-size: 16px; font-weight: 600; color: {MUTE}; }}
 [data-testid="stTabs"] [role="tab"][aria-selected="true"] p {{ color: {INK}; }}
-[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{ height: 3px; border-radius: 3px 3px 0 0; }}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"] {{ height: 3px; border-radius: 3px 3px 0 0; background: {GAS_YELLOW}; }}
 
 /* headline figures as cards */
 [data-testid="stMain"] [data-testid="stMetric"] {{ background: #fff; border: 1px solid {LINE}; border-radius: 14px;
-    padding: 14px 16px 12px; height: 100%; box-shadow: 0 1px 2px #0F2A3A0A; }}
+    padding: 14px 16px 12px; height: 100%; box-shadow: 0 1px 2px #1F1E1B0A; }}
 [data-testid="stMain"] [data-testid="stMetricLabel"] p {{ font-weight: 600; color: {MUTE}; font-size: 13.5px; }}
 [data-testid="stMain"] [data-testid="stMetricValue"] {{ font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: {INK}; }}
 [data-testid="stElementContainer"]:has(> [data-testid="stMetric"]) {{ height: 100%; }}
 [data-testid="stMain"] [data-testid="stMetricLabel"], [data-testid="stMain"] [data-testid="stMetricLabel"] div,
 [data-testid="stMain"] [data-testid="stMetricLabel"] p {{ white-space: normal; overflow: visible; text-overflow: clip; }}
 .mobile-hint {{ display: none; }}
-@media (max-width: 640px) {{ .mobile-hint {{ display: flex; gap: 8px; align-items: center; font-size: 14px; color: #3B4954;
-  background: #EEF5F8; border: 1px solid #CFE2EA; border-radius: 12px; padding: 10px 14px; margin: 4px 0; }} }}
+@media (max-width: 640px) {{ .mobile-hint {{ display: flex; gap: 8px; align-items: center; font-size: 14px; color: {INK};
+  background: {SURFACE}; border: 1px solid {LINE}; border-radius: 12px; padding: 10px 14px; margin: 4px 0; }} }}
 
 /* tables and charts sit on white cards */
 [data-testid="stMain"] [data-testid="stDataFrame"], [data-testid="stMain"] [data-testid="stTable"] {{ border-radius: 12px; overflow: hidden; }}
@@ -505,7 +509,7 @@ def tipping_point_visual(breakeven, typical_dense=19, max_homes=20):
                          "<span style='width:3px;height:34px;background:#17263A;border-radius:2px'></span></span>")
     beyond = f" (the tipping point is beyond {max_homes} homes)" if breakeven > max_homes else ""
     return f"""
-<div role="figure" aria-label="Tipping point: about {breakeven:.1f} homes per 100 meters of street" style="border:1px solid #DCE3E8;border-radius:16px;padding:20px 24px;background:#FFFFFF;margin:10px 0 22px;box-shadow:0 1px 2px #0F2A3A0A">
+<div role="figure" aria-label="Tipping point: about {breakeven:.1f} homes per 100 meters of street" style="border:1px solid #E4DFD4;border-radius:16px;padding:20px 24px;background:#FFFFFF;margin:10px 0 22px;box-shadow:0 1px 2px #1F1E1B0A">
   <div style="font-weight:700;font-size:20px;color:#17263A">The key idea: the tipping point</div>
   <div style="color:#3A4757;margin:4px 0 14px">Picture 100 meters of street, about one city block.
     Each house is one home on it.</div>
